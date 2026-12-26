@@ -714,33 +714,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartDemo, onSelectP
               return (
                 <Reveal key={plan.id} delay={idx * 120}>
                   <div
-                    className={`hover-lift relative h-full rounded-2xl p-6 flex flex-col justify-between ${
-                      hl
-                        ? 'bg-slate-950 text-white border-2 border-amber-400/70 shadow-[0_40px_70px_-30px_rgba(245,158,11,0.55)] md:-translate-y-2'
-                        : 'bg-white border border-slate-200 shadow-xs'
+                    className={`hover-lift relative h-full bg-white rounded-2xl p-6 flex flex-col justify-between ${
+                      hl ? 'border-2 border-amber-500 shadow-sm md:-translate-y-2' : 'border border-slate-200 shadow-xs'
                     }`}
                   >
                     {hl && (
-                      <div className="absolute -top-3 right-6 btn-gold-3d text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                      <div className="absolute -top-3 right-6 bg-amber-500 text-slate-950 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs">
                         الأكثر طلباً
                       </div>
                     )}
                     <div>
-                      <span className={`text-xs font-bold block mb-1 ${hl ? 'text-amber-300' : 'text-slate-500'}`}>
+                      <span className={`text-xs font-bold block mb-1 ${hl ? 'text-amber-700' : 'text-slate-500'}`}>
                         {plan.label}
                       </span>
-                      <h3 className={`text-xl font-black ${hl ? 'text-white' : 'text-slate-900'}`}>{plan.title}</h3>
-                      <p className={`text-xs mt-1 mb-4 ${hl ? 'text-slate-400' : 'text-slate-500'}`}>{plan.desc}</p>
+                      <h3 className="text-xl font-black text-slate-900">{plan.title}</h3>
+                      <p className="text-xs text-slate-500 mt-1 mb-4">{plan.desc}</p>
                       <div className="flex items-baseline gap-1 my-4">
-                        <span key={`${plan.id}-${billingCycle}`} className={`text-3xl font-black anim-fade-in ${hl ? 'text-gold-grad' : 'text-slate-900'}`}>
+                        <span key={`${plan.id}-${billingCycle}`} className="text-3xl font-black text-slate-900 anim-fade-in">
                           {plan.currency}{price}
                         </span>
                         <span className="text-xs text-slate-400">/ شهرياً للمبنى</span>
                       </div>
-                      <ul className={`space-y-2.5 text-xs pt-3 border-t ${hl ? 'border-white/10 text-slate-200' : 'border-slate-100 text-slate-600'}`}>
+                      <ul className={`space-y-2.5 text-xs pt-3 border-t border-slate-100 ${hl ? 'text-slate-700' : 'text-slate-600'}`}>
                         {plan.features.map(f => (
                           <li key={f} className="flex items-center gap-2">
-                            <Check className={`w-3.5 h-3.5 shrink-0 ${hl ? 'text-amber-400' : 'text-emerald-600'}`} />
+                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                             <span>{f}</span>
                           </li>
                         ))}
@@ -748,10 +746,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartDemo, onSelectP
                     </div>
                     <button
                       onClick={() => onSelectPlan(plan.id, billingCycle)}
-                      className={`mt-6 w-full min-h-[44px] py-2.5 rounded-xl text-xs cursor-pointer ${
+                      className={`mt-6 w-full min-h-[44px] py-2.5 rounded-xl text-xs cursor-pointer transition-all ${
                         hl
-                          ? 'btn-gold-3d font-black'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition-colors'
+                          ? 'shine-wrap bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-xs'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold'
                       }`}
                     >
                       {plan.ctaLabel}
