@@ -5,9 +5,12 @@ import { LandingPage } from './components/landing/LandingPage';
 import { LoginPage } from './components/auth/LoginPage';
 import { AdminDashboard } from './components/dashboard/AdminDashboard';
 import { ResidentDashboard } from './components/residentPortal/ResidentDashboard';
+import { CheckoutPage } from './components/checkout/CheckoutPage';
+import { BillingCycle } from './data/plans';
 
 export default function App() {
-  const [currentView, setCurrentView] = useState<'landing' | 'login' | 'app'>('landing');
+  const [currentView, setCurrentView] = useState<'landing' | 'login' | 'app' | 'checkout'>('landing');
+  const [checkoutPlan, setCheckoutPlan] = useState<{ planId: string; cycle: BillingCycle }>({ planId: 'pro', cycle: 'yearly' });
   const [session, setSession] = useState<UserSession | null>(() => {
     try {
       const saved = localStorage.getItem('sandoqi_session_v1');
@@ -59,6 +62,20 @@ export default function App() {
       {currentView === 'landing' && (
         <LandingPage
           onStartDemo={handleStartAdminDemo}
+          onSelectPlan={(planId, cycle) => {
+            setCheckoutPlan({ planId, cycle });
+            setCurrentView('checkout');
+            window.scrollTo({ top: 0 });
+          }}
+          onOpenLogin={() => setCurrentView('login')}
+        />
+      )}
+
+      {currentView === 'checkout' && (
+        <CheckoutPage
+          planId={checkoutPlan.planId}
+          cycle={checkoutPlan.cycle}
+          onBack={() => setCurrentView('landing')}
           onOpenLogin={() => setCurrentView('login')}
         />
       )}

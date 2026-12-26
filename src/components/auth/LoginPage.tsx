@@ -12,7 +12,6 @@ import {
   Building2,
   CheckCircle2
 } from 'lucide-react';
-import { BrandMark } from '../brand/BrandMark';
 
 interface LoginPageProps {
   onLoginSuccess: (session: UserSession) => void;
@@ -42,6 +41,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
     }
   };
 
+  const DEFAULT_PASSWORD = '1234';
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -52,50 +53,43 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
       const cleanUser = username.trim().toLowerCase();
 
       if (role === 'admin') {
-        if (cleanUser === 'admin' && password === '1234') {
+        if (cleanUser === 'admin' && password === DEFAULT_PASSWORD) {
           onLoginSuccess({
             role: 'admin',
             username: 'admin',
             name: 'مدير الصندوق والنظام',
           });
-          return;
         } else {
           setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة (استخدم: admin / 1234)');
-          return;
         }
+        return;
       }
 
-      // Check Resident or Shop
+      // Resident or shop: the account must exist for this role AND the password must match.
       const accounts = storage.getAccounts();
       const matched = accounts.find(
         a => a.username.toLowerCase() === cleanUser && a.type === role
       );
 
-      if (matched) {
-        onLoginSuccess({
-          role: matched.type,
-          username: matched.username,
-          name: matched.name,
-          buildingId: matched.buildingId,
-          accountId: matched.id,
-          unitNumber: matched.unitNumber,
-        });
-      } else {
-        // Fallback demo login if matching username was not found
-        const firstByType = accounts.find(a => a.type === role) || accounts[0];
-        if (firstByType && password === '1234') {
-          onLoginSuccess({
-            role,
-            username: cleanUser,
-            name: `${firstByType.name}`,
-            buildingId: firstByType.buildingId,
-            accountId: firstByType.id,
-            unitNumber: firstByType.unitNumber,
-          });
-        } else {
-          setErrorMessage('بيانات الدخول غير صحيحة. يرجى التأكد من اسم المستخدم أو مراجعة إدارة المبنى.');
-        }
+      if (!matched) {
+        setErrorMessage('اسم المستخدم غير موجود. تأكد من الاسم أو راجع إدارة المبنى.');
+        return;
       }
+
+      const expectedPassword = matched.password || DEFAULT_PASSWORD;
+      if (password !== expectedPassword) {
+        setErrorMessage('كلمة المرور غير صحيحة.');
+        return;
+      }
+
+      onLoginSuccess({
+        role: matched.type,
+        username: matched.username,
+        name: matched.name,
+        buildingId: matched.buildingId,
+        accountId: matched.id,
+        unitNumber: matched.unitNumber,
+      });
     }, 350);
   };
 
@@ -116,11 +110,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
       </div>
 
       {/* Main Login Card */}
-      <div className="w-full max-w-sm bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs">
+      <div className="w-full max-w-sm bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs anim-fade-up">
         
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <BrandMark size={60} className="mx-auto mb-3" />
+          <div className="w-12 h-12 rounded-xl bg-amber-500 mx-auto flex items-center justify-center text-slate-950 font-black text-xl shadow-xs mb-3">
+            ص
+          </div>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">صندوقي</h1>
           <p className="text-xs text-slate-500 mt-1">
             تسجيل الدخول إلى حساب الصندوق

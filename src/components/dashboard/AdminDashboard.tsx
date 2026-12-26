@@ -41,7 +41,6 @@ import {
   Calendar,
   Grid
 } from 'lucide-react';
-import { BrandMark } from '../brand/BrandMark';
 
 interface AdminDashboardProps {
   session: UserSession;
@@ -128,7 +127,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* 1. Mobile Top Compact Header (Sticky, clean, minimal) */}
       <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <BrandMark size={32} />
+          <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm shadow-xs">
+            ص
+          </div>
           <div>
             <span className="font-bold text-slate-900 text-xs block leading-tight">صندوقي</span>
             <div className="flex items-center gap-1">
@@ -177,7 +178,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onClick={() => setActiveTab('overview')}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <BrandMark size={38} />
+              <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-base shadow-xs">
+                ص
+              </div>
               <div>
                 <span className="font-black text-slate-900 text-base tracking-tight leading-tight block">صندوقي</span>
                 <span className="text-[10px] text-slate-400 font-medium">لوحة إدارة الصندوق</span>
