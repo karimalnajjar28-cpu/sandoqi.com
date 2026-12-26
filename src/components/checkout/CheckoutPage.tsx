@@ -61,9 +61,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
 
   if (!plan) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-slate-600">الباقة المختارة غير موجودة.</p>
-        <button onClick={onBack} className="px-4 py-2 rounded-xl bg-amber-500 font-bold text-slate-950">
+      <div className="min-h-screen mesh-dark text-white flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-slate-300">الباقة المختارة غير موجودة.</p>
+        <button onClick={onBack} className="btn-gold-3d px-4 py-2 rounded-xl font-black">
           العودة إلى الأسعار
         </button>
       </div>
@@ -101,30 +101,30 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
   };
 
   const inputCls =
-    'w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white transition-colors';
+    'w-full min-h-[46px] bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400/70 focus:bg-white/10 transition-colors';
 
   if (orderId) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-sm anim-fade-up">
+      <div className="min-h-screen mesh-dark text-white flex items-center justify-center p-4">
+        <div className="w-full max-w-md card-dark rounded-3xl p-8 text-center anim-fade-up">
           <div className="w-16 h-16 mx-auto rounded-full bg-emerald-100 flex items-center justify-center mb-4 anim-fade-in">
             <CheckCircle2 className="w-9 h-9 text-emerald-600" />
           </div>
-          <h1 className="text-xl font-black text-slate-900">تم استلام طلبك بنجاح</h1>
-          <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+          <h1 className="text-xl font-black text-white">تم استلام طلبك بنجاح</h1>
+          <p className="text-xs text-slate-400 mt-2 leading-relaxed">
             باقة {plan.title} ({cycle === 'yearly' ? 'سنوي' : 'شهري'}) · رقم الطلب
           </p>
-          <div className="mt-3 inline-block font-mono font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+          <div className="mt-3 inline-block font-mono font-bold text-amber-300 bg-amber-400/10 border border-amber-400/30 rounded-lg px-3 py-1.5">
             {orderId}
           </div>
-          <p className="text-[11px] text-slate-400 mt-4">
+          <p className="text-[11px] text-slate-500 mt-4">
             هذه عملية تجريبية، لم يتم خصم أي مبلغ. سنرسل تفاصيل التفعيل إلى بريدك: {email}
           </p>
           <div className="mt-6 flex flex-col gap-2">
-            <button onClick={onOpenLogin} className="w-full min-h-[48px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm">
+            <button onClick={onOpenLogin} className="btn-gold-3d w-full min-h-[48px] font-black rounded-xl text-sm">
               تسجيل الدخول إلى حسابي
             </button>
-            <button onClick={onBack} className="w-full min-h-[44px] text-xs font-bold text-slate-500 hover:text-slate-900">
+            <button onClick={onBack} className="w-full min-h-[44px] text-xs font-bold text-slate-400 hover:text-amber-300">
               العودة إلى الصفحة الرئيسية
             </button>
           </div>
@@ -134,14 +134,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white border-b border-slate-200">
+    <div className="min-h-screen mesh-dark text-white">
+      <header className="border-b border-white/10 backdrop-blur-md bg-[#070b14]/60">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <button onClick={onBack} className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900">
+          <button onClick={onBack} className="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-amber-300">
             <ArrowRight className="w-4 h-4" />
             <span>العودة إلى الأسعار</span>
           </button>
-          <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+          <span className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
             <Lock className="w-3.5 h-3.5 text-emerald-600" /> دفع آمن
           </span>
         </div>
@@ -149,14 +149,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 grid grid-cols-1 lg:grid-cols-5 gap-6">
         {/* نموذج الدفع */}
-        <form onSubmit={handlePay} className="lg:col-span-3 bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-xs space-y-6 anim-fade-up">
+        <form onSubmit={handlePay} className="lg:col-span-3 card-dark rounded-3xl p-5 sm:p-8 space-y-6 anim-fade-up">
           <div>
-            <h1 className="text-xl sm:text-2xl font-black">إتمام الاشتراك</h1>
-            <p className="text-xs text-slate-500 mt-1">أدخل بيانات المبنى وطريقة الدفع المناسبة لك.</p>
+            <h1 className="text-xl sm:text-2xl font-black text-gold-grad inline-block">إتمام الاشتراك</h1>
+            <p className="text-xs text-slate-400 mt-1">أدخل بيانات المبنى وطريقة الدفع المناسبة لك.</p>
           </div>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-800">بيانات المبنى</h2>
+            <h2 className="text-sm font-bold text-slate-200">بيانات المبنى</h2>
             <input className={inputCls} placeholder="اسم المبنى أو المجمع" value={buildingName} onChange={e => setBuildingName(e.target.value)} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input className={inputCls} placeholder="الاسم الكامل" value={fullName} onChange={e => setFullName(e.target.value)} />
@@ -166,7 +166,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-sm font-bold text-slate-800">طريقة الدفع</h2>
+            <h2 className="text-sm font-bold text-slate-200">طريقة الدفع</h2>
             <div className="grid grid-cols-3 gap-2">
               {([
                 ['card', 'بطاقة', CreditCard],
@@ -178,7 +178,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
                   type="button"
                   onClick={() => { setMethod(id); setError(null); }}
                   className={`min-h-[64px] rounded-xl border text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all ${
-                    method === id ? 'border-amber-500 bg-amber-50 text-amber-900 shadow-xs' : 'border-slate-200 text-slate-500 hover:border-slate-300'
+                    method === id ? 'border-amber-400/70 bg-amber-400/10 text-amber-300 shadow-[0_0_24px_-6px_rgba(251,191,36,0.6)]' : 'border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25'
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -197,7 +197,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
               </div>
             )}
             {method === 'bank' && (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed anim-fade-in">
+              <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 leading-relaxed anim-fade-in">
                 حوّل المبلغ إلى الحساب البنكي للمنصة، واذكر اسم المبنى كمرجع للتحويل. سيتم تفعيل الاشتراك بعد تأكيد التحويل.
               </div>
             )}
@@ -209,7 +209,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
           </section>
 
           {error && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-xs text-rose-700 anim-fade-in">
+            <div className="p-3 bg-rose-500/10 border border-rose-400/30 rounded-xl flex items-center gap-2 text-xs text-rose-300 anim-fade-in">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -218,7 +218,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
           <button
             type="submit"
             disabled={processing}
-            className="w-full min-h-[52px] bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-black rounded-xl text-sm shadow-xs flex items-center justify-center gap-2 disabled:opacity-70"
+            className="btn-gold-3d w-full min-h-[52px] font-black rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-70"
           >
             {processing ? (
               <span className="inline-block w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
@@ -229,39 +229,39 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
               </>
             )}
           </button>
-          <p className="text-[11px] text-slate-400 text-center flex items-center justify-center gap-1.5">
+          <p className="text-[11px] text-slate-500 text-center flex items-center justify-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" /> صفحة تجريبية: لا يتم خصم أي مبلغ حقيقي.
           </p>
         </form>
 
         {/* ملخص الطلب */}
-        <aside className="lg:col-span-2 lg:sticky lg:top-8 h-fit bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs anim-fade-up" style={{ animationDelay: '120ms' }}>
-          <span className="text-xs font-bold text-amber-700">{plan.label}</span>
-          <h2 className="text-lg font-black mt-1">{plan.title}</h2>
-          <p className="text-xs text-slate-500 mt-1">{plan.desc}</p>
+        <aside className="lg:col-span-2 lg:sticky lg:top-8 h-fit card-dark rounded-3xl p-5 sm:p-6 anim-fade-up" style={{ animationDelay: '120ms' }}>
+          <span className="text-xs font-bold text-amber-300">{plan.label}</span>
+          <h2 className="text-lg font-black mt-1 text-white">{plan.title}</h2>
+          <p className="text-xs text-slate-400 mt-1">{plan.desc}</p>
 
-          <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
-            <span className="font-semibold text-slate-600">دورة الفوترة</span>
-            <span className="font-black text-slate-900">{cycle === 'yearly' ? 'سنوي (وفّر شهرين)' : 'شهري'}</span>
+          <div className="mt-4 p-3 rounded-xl bg-white/5 border border-white/10 text-xs flex items-center justify-between">
+            <span className="font-semibold text-slate-400">دورة الفوترة</span>
+            <span className="font-black text-amber-300">{cycle === 'yearly' ? 'سنوي (وفّر شهرين)' : 'شهري'}</span>
           </div>
 
-          <ul className="mt-4 space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-4">
+          <ul className="mt-4 space-y-2 text-xs text-slate-200 border-t border-white/10 pt-4">
             {plan.features.map(f => (
               <li key={f} className="flex items-center gap-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>{f}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-5 pt-4 border-t border-slate-100 space-y-1.5 text-xs">
-            <div className="flex justify-between text-slate-500">
+          <div className="mt-5 pt-4 border-t border-white/10 space-y-1.5 text-xs">
+            <div className="flex justify-between text-slate-400">
               <span>السعر الشهري</span>
               <span>{plan.currency}{priceFor(plan, cycle)}</span>
             </div>
-            <div className="flex justify-between text-base font-black text-slate-900 pt-1">
+            <div className="flex justify-between text-base font-black text-white pt-1">
               <span>الإجمالي {cycle === 'yearly' ? '(سنوي)' : '(شهري)'}</span>
-              <span>{plan.currency}{total}</span>
+              <span className="text-gold-grad">{plan.currency}{total}</span>
             </div>
           </div>
         </aside>
