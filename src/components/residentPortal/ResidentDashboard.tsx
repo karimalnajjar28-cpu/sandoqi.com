@@ -22,6 +22,7 @@ import {
   Calendar,
   FileText
 } from 'lucide-react';
+import { BrandMark } from '../brand/BrandMark';
 
 interface ResidentDashboardProps {
   session: UserSession;
@@ -72,9 +73,7 @@ export const ResidentDashboard: React.FC<ResidentDashboardProps> = ({ session, o
       <header className="bg-white/95 backdrop-blur-md border-b border-slate-200/90 sticky top-0 z-30">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm shadow-xs">
-              ص
-            </div>
+            <BrandMark size={34} />
             <div>
               <span className="font-bold text-slate-900 text-xs sm:text-sm block leading-tight">بوابة الساكن · صندوقي</span>
               <span className="text-[10px] text-slate-400 font-medium">{building.name}</span>

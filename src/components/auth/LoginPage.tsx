@@ -12,6 +12,7 @@ import {
   Building2,
   CheckCircle2
 } from 'lucide-react';
+import { BrandMark } from '../brand/BrandMark';
 
 interface LoginPageProps {
   onLoginSuccess: (session: UserSession) => void;
@@ -114,9 +115,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
         
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-amber-500 mx-auto flex items-center justify-center text-slate-950 font-black text-xl shadow-xs mb-3">
-            ص
-          </div>
+          <BrandMark size={60} className="mx-auto mb-3" />
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">صندوقي</h1>
           <p className="text-xs text-slate-500 mt-1">
             تسجيل الدخول إلى حساب الصندوق

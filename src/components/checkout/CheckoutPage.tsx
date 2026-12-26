@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPlan, priceFor, BillingCycle, Plan } from '../../data/plans';
+import { BrandMark } from '../brand/BrandMark';
 
 interface CheckoutPageProps {
   planId: string;
@@ -145,9 +146,12 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
             <ArrowRight className="w-4 h-4" />
             <span>العودة إلى الأسعار</span>
           </button>
-          <span className="text-xs font-bold text-blue-700 flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5" /> دفع آمن
-          </span>
+          <div className="flex items-center gap-2">
+            <BrandMark size={30} />
+            <span className="text-xs font-bold text-blue-700 flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" /> دفع آمن
+            </span>
+          </div>
         </div>
       </header>
 
