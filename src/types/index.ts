@@ -163,4 +163,5 @@ export interface UserSession {
   buildingId?: string;
   accountId?: string;
   unitNumber?: string;
+  issuedAt?: number;
 }

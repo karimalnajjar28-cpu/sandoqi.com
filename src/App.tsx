@@ -8,31 +8,51 @@ import { ResidentDashboard } from './components/residentPortal/ResidentDashboard
 import { CheckoutPage } from './components/checkout/CheckoutPage';
 import { BillingCycle } from './data/plans';
 
+const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 ساعة
+
+/** يتحقق أن الجلسة ما زالت صالحة: لم تنتهِ مدتها، والحساب ما زال موجوداً بنفس الدور. */
+function isSessionValid(session: UserSession): boolean {
+  if (!session || !session.issuedAt || Date.now() - session.issuedAt > SESSION_MAX_AGE_MS) {
+    return false;
+  }
+  if (session.role === 'admin') {
+    return session.username === 'admin';
+  }
+  const account = storage.getAccounts().find(
+    a => a.id === session.accountId && a.username === session.username && a.type === session.role
+  );
+  return !!account;
+}
+
 export default function App() {
   const [currentView, setCurrentView] = useState<'landing' | 'login' | 'app' | 'checkout'>('landing');
   const [checkoutPlan, setCheckoutPlan] = useState<{ planId: string; cycle: BillingCycle }>({ planId: 'pro', cycle: 'yearly' });
   const [session, setSession] = useState<UserSession | null>(() => {
     try {
+      storage.init();
       const saved = localStorage.getItem('sandoqi_session_v1');
-      if (saved) return JSON.parse(saved);
+      if (!saved) return null;
+      const parsed = JSON.parse(saved) as UserSession;
+      if (isSessionValid(parsed)) return parsed;
+      localStorage.removeItem('sandoqi_session_v1');
     } catch (e) {
       console.error(e);
     }
     return null;
   });
 
-  // Ensure storage is initialized
+  // لا يوجد دخول تلقائي: أي جلسة غير صالحة أو منتهية تُمسح ويُطلب تسجيل الدخول.
   useEffect(() => {
-    storage.init();
     if (session) {
       setCurrentView('app');
     }
   }, []);
 
   const handleLoginSuccess = (newSession: UserSession) => {
-    setSession(newSession);
+    const stamped: UserSession = { ...newSession, issuedAt: Date.now() };
+    setSession(stamped);
     try {
-      localStorage.setItem('sandoqi_session_v1', JSON.stringify(newSession));
+      localStorage.setItem('sandoqi_session_v1', JSON.stringify(stamped));
     } catch (e) {
       console.error(e);
     }
@@ -49,19 +69,12 @@ export default function App() {
     setCurrentView('landing');
   };
 
-  const handleStartAdminDemo = () => {
-    handleLoginSuccess({
-      role: 'admin',
-      username: 'admin',
-      name: 'مدير الصندوق والنظام',
-    });
-  };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans selection:bg-amber-100 selection:text-amber-900" dir="rtl">
       {currentView === 'landing' && (
         <LandingPage
-          onStartDemo={handleStartAdminDemo}
+          onStartDemo={() => setCurrentView('login')}
           onSelectPlan={(planId, cycle) => {
             setCheckoutPlan({ planId, cycle });
             setCurrentView('checkout');
