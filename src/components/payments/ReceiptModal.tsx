@@ -2,6 +2,7 @@ import React from 'react';
 import { Payment, Building } from '../../types';
 import { formatCurrency, numberToArabicWords } from '../../services/financialService';
 import { X, Printer, Share2, CheckCircle2 } from 'lucide-react';
+import { subscriptionService } from '../../services/subscriptionService';
 
 interface ReceiptModalProps {
   payment: Payment;
@@ -79,10 +80,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ payment, building, i
         <div className="p-5 sm:p-8 space-y-5 bg-white overflow-y-auto flex-1" id="printable-receipt">
           {/* Header */}
           <div className="border-b-2 border-slate-800 pb-4 flex items-start justify-between">
-            <div>
+            <div className="flex items-start gap-3">
+              {building.logo && subscriptionService.entitlements().receiptLogo && (
+                <img src={building.logo} alt="" className="w-12 h-12 object-contain rounded-lg border border-slate-200 bg-white shrink-0" />
+              )}
+              <div>
               <h2 className="text-xl font-bold text-slate-900">{building.name}</h2>
               <p className="text-xs text-slate-500 mt-0.5">{building.address}</p>
               <p className="text-xs text-slate-500">هاتف الإدارة: {building.contactPhone || 'غير محدد'}</p>
+              </div>
             </div>
             <div className="text-left">
               <span className="text-xs uppercase tracking-wider text-slate-400 font-mono">سند قبض رقم</span>

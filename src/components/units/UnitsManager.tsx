@@ -13,6 +13,8 @@ import {
   Clock, 
   X
 } from 'lucide-react';
+import { subscriptionService } from '../../services/subscriptionService';
+import { ENTITLEMENTS, PLAN_LABEL } from '../../data/plans';
 
 interface UnitsManagerProps {
   building: Building;
@@ -30,6 +32,9 @@ export const UnitsManager: React.FC<UnitsManagerProps> = ({ building, onRefresh 
   const [filterFloor, setFilterFloor] = useState<string>('all');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [limitError, setLimitError] = useState<string | null>(null);
+  const planId = subscriptionService.planId();
+  const maxUnits = ENTITLEMENTS[planId].maxUnits;
   const [editingUnit, setEditingUnit] = useState<Unit | null>(null);
 
   // Form states
@@ -41,6 +46,11 @@ export const UnitsManager: React.FC<UnitsManagerProps> = ({ building, onRefresh 
   const currency = building.currency || '₪';
 
   const openAddModal = () => {
+    setLimitError(null);
+    if (storage.getUnits(building.id).length >= maxUnits) {
+      setLimitError(`باقتك (${PLAN_LABEL[planId]}) تسمح بحد أقصى ${maxUnits} وحدة. رقِّ الباقة لإضافة المزيد.`);
+      return;
+    }
     setEditingUnit(null);
     setUnitNumber('');
     setFloor(1);
@@ -61,6 +71,11 @@ export const UnitsManager: React.FC<UnitsManagerProps> = ({ building, onRefresh 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!unitNumber.trim()) return;
+    if (!editingUnit && storage.getUnits(building.id).length >= maxUnits) {
+      setLimitError(`باقتك (${PLAN_LABEL[planId]}) تسمح بحد أقصى ${maxUnits} وحدة. رقِّ الباقة لإضافة المزيد.`);
+      setIsModalOpen(false);
+      return;
+    }
 
     const unitToSave: Unit = {
       id: editingUnit ? editingUnit.id : 'u-' + Date.now().toString(36),
@@ -404,6 +419,9 @@ export const UnitsManager: React.FC<UnitsManagerProps> = ({ building, onRefresh 
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
+              {limitError && (
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900">{limitError}</div>
+              )}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">رقم أو اسم الوحدة *</label>
                 <input

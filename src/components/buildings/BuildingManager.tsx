@@ -17,6 +17,8 @@ import {
   Store,
   Home
 } from 'lucide-react';
+import { subscriptionService } from '../../services/subscriptionService';
+import { ENTITLEMENTS, PLAN_LABEL } from '../../data/plans';
 
 interface BuildingManagerProps {
   buildings: Building[];
@@ -45,8 +47,19 @@ export const BuildingManager: React.FC<BuildingManagerProps> = ({
   const [phone, setPhone] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
   const [notes, setNotes] = useState('');
+  const [logo, setLogo] = useState('');
+  const [limitNotice, setLimitNotice] = useState<string | null>(null);
+  const planId = subscriptionService.planId();
+  const ent = ENTITLEMENTS[planId];
+  const canAddBuilding = ent.multiBuilding || buildings.length < 1;
 
   const openAddModal = () => {
+    if (!canAddBuilding) {
+      setLimitNotice(`باقتك (${PLAN_LABEL[planId]}) تدعم مبنى واحداً. باقة الشركات تدعم إدارة عدة مبانٍ.`);
+      return;
+    }
+    setLimitNotice(null);
+    setLogo('');
     setEditingBuilding(null);
     setName('');
     setAddress('');
@@ -73,12 +86,15 @@ export const BuildingManager: React.FC<BuildingManagerProps> = ({
     setPhone(b.contactPhone);
     setWhatsapp(b.whatsappNumber);
     setNotes(b.notes || '');
+    setLogo(b.logo || '');
     setIsModalOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (!editingBuilding && !canAddBuilding) return;
+    const logoValue = ent.receiptLogo && logo.trim().startsWith('https://') ? logo.trim() : undefined;
 
     const buildingData: Building = {
       id: editingBuilding ? editingBuilding.id : 'b-' + Date.now().toString(36),
@@ -92,6 +108,7 @@ export const BuildingManager: React.FC<BuildingManagerProps> = ({
       contactPhone: phone.trim(),
       whatsappNumber: whatsapp.trim() || phone.trim(),
       notes: notes.trim(),
+      logo: logoValue,
       createdAt: editingBuilding ? editingBuilding.createdAt : new Date().toISOString().split('T')[0],
     };
 
@@ -131,6 +148,7 @@ export const BuildingManager: React.FC<BuildingManagerProps> = ({
         </div>
         <button
           onClick={openAddModal}
+          title={canAddBuilding ? undefined : 'متاح في باقة الشركات'}
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -261,6 +279,13 @@ export const BuildingManager: React.FC<BuildingManagerProps> = ({
         })}
       </div>
 
+      {limitNotice && (
+        <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center justify-between gap-3">
+          <span>{limitNotice}</span>
+          <button onClick={() => setLimitNotice(null)} className="font-bold text-amber-800 shrink-0">إغلاق</button>
+        </div>
+      )}
+
       {/* Add / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
@@ -383,6 +408,23 @@ export const BuildingManager: React.FC<BuildingManagerProps> = ({
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-amber-500 text-left"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">شعار المبنى على الإيصالات (رابط https)</label>
+                {ent.receiptLogo ? (
+                  <input
+                    type="url"
+                    value={logo}
+                    onChange={e => setLogo(e.target.value)}
+                    placeholder="https://example.com/logo.png"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-amber-500 text-left font-mono"
+                  />
+                ) : (
+                  <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    شعار المبنى على الإيصالات متاح في باقة الشركات.
+                  </p>
+                )}
               </div>
 
               <div>

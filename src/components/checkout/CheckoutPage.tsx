@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getPlan, priceFor, BillingCycle, Plan } from '../../data/plans';
+import { subscriptionService } from '../../services/subscriptionService';
 import { BrandMark } from '../brand/BrandMark';
 
 interface CheckoutPageProps {
@@ -98,7 +99,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
     // دفع تجريبي: لا يتم خصم أي مبلغ حقيقي ولا إرسال بيانات البطاقة لأي جهة.
     setTimeout(() => {
       setProcessing(false);
-      setOrderId(`SND-${Date.now().toString(36).toUpperCase().slice(-8)}`);
+      const newOrderId = `SND-${Date.now().toString(36).toUpperCase().slice(-8)}`;
+      subscriptionService.activate(plan.id, cycle, newOrderId);
+      setOrderId(newOrderId);
     }, 1400);
   };
 
