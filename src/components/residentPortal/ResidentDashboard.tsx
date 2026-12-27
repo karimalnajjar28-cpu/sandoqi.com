@@ -107,6 +107,59 @@ export const ResidentDashboard: React.FC<ResidentDashboardProps> = ({ session, o
           </div>
         </div>
 
+        {/* Member Card: بطاقة هوية الحساب عند الدخول */}
+        <div className="resident-card relative overflow-hidden rounded-2xl sm:rounded-3xl p-5 sm:p-6 text-white">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center backdrop-blur-sm">
+                {account.type === 'shop' ? <Store className="w-5 h-5" /> : <Home className="w-5 h-5" />}
+              </div>
+              <div>
+                <span className="block text-[10px] uppercase tracking-[0.08em] text-white/70 font-semibold">
+                  {account.type === 'shop' ? 'بطاقة صاحب المحل' : 'بطاقة الساكن'}
+                </span>
+                <span className="block text-xs font-bold text-white/90">{building.name}</span>
+              </div>
+            </div>
+            <span
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-sm ${
+                isPaid ? 'bg-emerald-400/25 text-white border border-white/30' : 'bg-rose-500/30 text-white border border-white/30'
+              }`}
+            >
+              {isPaid ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
+              {isPaid ? 'حساب مسدد' : 'عليه متأخرات'}
+            </span>
+          </div>
+
+          <div className="mt-6">
+            <span className="block text-[11px] text-white/70">اسم صاحب الحساب</span>
+            <h2 className="text-lg sm:text-xl font-black tracking-tight truncate">{account.name}</h2>
+          </div>
+
+          <div className="mt-5 grid grid-cols-3 gap-3 text-xs">
+            <div>
+              <span className="block text-[10px] text-white/65">الوحدة</span>
+              <span className="block font-bold tabular-nums">{account.unitNumber}</span>
+            </div>
+            <div>
+              <span className="block text-[10px] text-white/65">الطابق</span>
+              <span className="block font-bold tabular-nums">{account.floor === 0 ? 'الأرضي' : account.floor}</span>
+            </div>
+            <div>
+              <span className="block text-[10px] text-white/65">الاشتراك</span>
+              <span className="block font-bold tabular-nums">{formatCurrency(account.monthlySubscription, currency)}</span>
+            </div>
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-white/20 flex items-end justify-between gap-3">
+            <div>
+              <span className="block text-[10px] text-white/65">الرصيد المتبقي</span>
+              <span className="block text-lg font-black tabular-nums">{formatCurrency(balanceInfo.outstanding, currency)}</span>
+            </div>
+            <span className="text-[10px] text-white/60 font-mono">SND-{String(account.id).slice(-6).toUpperCase()}</span>
+          </div>
+        </div>
+
         {/* Profile Card & Financial Balance Header */}
         <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-2xs p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
