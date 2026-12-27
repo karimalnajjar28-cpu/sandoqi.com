@@ -156,7 +156,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartDemo, onSelectP
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-amber-200 selection:text-amber-950 overflow-x-hidden">
+    <div className="dark-zone min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans selection:bg-amber-200 selection:text-amber-950 overflow-x-hidden">
 
       {/* 1. Header (زجاجي داكن) */}
       <header className="sticky top-0 z-50 bg-[#070b14]/80 backdrop-blur-xl border-b border-white/10">
