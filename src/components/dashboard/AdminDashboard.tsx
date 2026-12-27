@@ -186,14 +186,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setActiveTab('payments')}
-            className="min-h-[36px] px-2.5 py-1 bg-amber-500 text-slate-950 rounded-lg text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-3 py-2 bg-amber-500 text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>دفعة</span>
           </button>
           <button
             onClick={() => openExcel()}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 bg-slate-100 text-emerald-700 rounded-lg text-xs"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 bg-slate-100 text-emerald-700 rounded-lg text-xs"
             title="استيراد Excel"
           >
             <FileSpreadsheet className="w-4 h-4" />

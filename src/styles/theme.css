@@ -174,7 +174,7 @@ td, th, .tabular, .font-mono {
 .text-slate-950, .text-slate-900, .text-slate-800 { color: var(--color-text) !important; }
 .text-slate-700, .text-slate-600 { color: #D6D3D1 !important; }
 .text-slate-500, .text-slate-400 { color: var(--color-text-muted) !important; }
-.text-slate-300, .text-slate-200 { color: #57534E !important; }
+.text-slate-300, .text-slate-200 { color: #D6D3D1 !important; }
 .text-amber-500, .text-amber-600 { color: #F59E0B !important; }
 .text-amber-700, .text-amber-800, .text-amber-900 { color: #FBBF24 !important; }
 .text-amber-900 { color: #FDE68A !important; }

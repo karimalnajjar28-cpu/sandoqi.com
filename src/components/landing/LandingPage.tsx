@@ -180,16 +180,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartDemo, onSelectP
             <button onClick={() => scrollToSection('faq')} className="hover:text-amber-300 transition-colors cursor-pointer">الأسئلة الشائعة</button>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <button
               onClick={onOpenLogin}
-              className="min-h-[44px] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition-colors cursor-pointer"
+              className="whitespace-nowrap min-h-[44px] px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-bold text-slate-200 hover:text-white transition-colors cursor-pointer"
             >
               تسجيل الدخول
             </button>
             <button
               onClick={onStartDemo}
-              className="btn-3d min-h-[44px] px-4 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-xl cursor-pointer inline-flex items-center justify-center"
+              className="whitespace-nowrap btn-3d min-h-[44px] px-4 sm:px-5 py-2 text-xs sm:text-sm font-black rounded-xl cursor-pointer inline-flex items-center justify-center"
             >
               ابدأ الآن
             </button>
