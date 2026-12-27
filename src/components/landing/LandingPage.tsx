@@ -626,7 +626,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartDemo, onSelectP
                 >
                   <span>دفع سنوي</span>
                   <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-1.5 py-0.5 rounded">
-                    وفّر شهرين
+                    وفّر حتى 25%
                   </span>
                 </button>
               </div>

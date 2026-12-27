@@ -1,4 +1,5 @@
 // خطط الأسعار: عدّل الأرقام هنا فقط وستنعكس على صفحة الأسعار وصفحة الدفع.
+// الأسعار بالشيكل. monthly = السعر الشهري، yearly = السعر الشهري عند الدفع السنوي.
 export type BillingCycle = 'monthly' | 'yearly';
 
 export interface Plan {
@@ -18,15 +19,17 @@ export const PLANS: Plan[] = [
   {
     id: 'basic',
     label: 'الباقة الأساسية',
-    title: 'المباني الفردية',
-    desc: 'مثالية للعمارات الصغيرة حتى 8 وحدات',
-    currency: '$',
-    monthly: 9,
-    yearly: 7,
+    title: 'المباني الصغيرة',
+    desc: 'للعمارات الصغيرة حتى 8 وحدات',
+    currency: '₪',
+    monthly: 25,
+    yearly: 20,
     features: [
       'حتى 8 وحدات (شقق ومحلات)',
+      'كل الميزات مشمولة',
       'تسجيل الدفعات والمصاريف',
       'إرسال الإيصالات عبر WhatsApp',
+      'استيراد Excel وسجل التدقيق',
       'بوابة الساكن الفردية',
     ],
     ctaLabel: 'ابدأ التجربة مجاناً',
@@ -35,13 +38,14 @@ export const PLANS: Plan[] = [
     id: 'pro',
     label: 'الباقة المتقدمة',
     title: 'المجمعات والأبراج',
-    desc: 'للأبراج والمجمعات السكنية والتجارية',
-    currency: '$',
-    monthly: 19,
-    yearly: 15,
+    desc: 'للأبراج والمجمعات حتى 16 وحدة',
+    currency: '₪',
+    monthly: 40,
+    yearly: 30,
     highlighted: true,
     features: [
       'حتى 16 وحدة للمبنى',
+      'كل الميزات مشمولة',
       'استيراد ذكي وفوري من Excel',
       'تقارير مالية وتفقيط المبالغ بالعربية',
       'مساعد الصندوق الذكي للإحصاءات',
@@ -53,16 +57,17 @@ export const PLANS: Plan[] = [
     id: 'business',
     label: 'باقة الشركات',
     title: 'إدارة الأملاك',
-    desc: 'للشركات والمستثمرين أصحاب المباني المتعددة',
-    currency: '$',
-    monthly: 49,
-    yearly: 39,
+    desc: 'للشركات وأصحاب المباني المتعددة',
+    currency: '₪',
+    monthly: 60,
+    yearly: 45,
     features: [
       'حتى 100 وحدة لكل مبنى',
+      'كل الميزات مشمولة',
       'إدارة مبانٍ ومجمعات متعددة',
       'حسابات وفصول مالية منفصلة',
-      'دعم فني مخصص وأولوية في التحديثات',
       'تخصيص شعار المبنى على الإيصالات',
+      'دعم فني مخصص وأولوية في التحديثات',
     ],
     ctaLabel: 'تواصل معنا للشركات',
   },
@@ -85,13 +90,14 @@ export interface Entitlements {
   receiptLogo: boolean;      // شعار المبنى على الإيصالات
 }
 
+// كل الميزات متاحة في كل الباقات. الفرق: عدد الوحدات، وأكثر من مبنى، والشعار.
 export const ENTITLEMENTS: Record<PlanId, Entitlements> = {
   basic: {
     maxUnits: 8,
     multiBuilding: false,
-    excelImport: false,
-    auditLog: false,
-    assistant: false,
+    excelImport: true,
+    auditLog: true,
+    assistant: true,
     receiptLogo: false,
   },
   pro: {

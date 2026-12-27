@@ -254,7 +254,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ planId, cycle, onBac
 
           <div className="mt-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-center justify-between">
             <span className="font-semibold text-slate-500">دورة الفوترة</span>
-            <span className="font-black text-blue-700">{cycle === 'yearly' ? 'سنوي (وفّر شهرين)' : 'شهري'}</span>
+            <span className="font-black text-blue-700">{cycle === 'yearly' ? 'سنوي (وفّر حتى 25%)' : 'شهري'}</span>
           </div>
 
           <ul className="mt-4 space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-4">
