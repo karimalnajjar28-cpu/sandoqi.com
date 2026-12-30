@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { Account, Building, Payment } from '../../types';
 import { storage } from '../../services/storageService';
 import { formatCurrency, generateAccountMonthlyStatements } from '../../services/financialService';
+import { exportToExcel } from '../../services/exportService';
 import { 
   FileText, 
   Search, 
   Printer, 
+  FileSpreadsheet,
   User, 
   Calendar, 
   CheckCircle2, 
@@ -55,6 +57,22 @@ export const StatementsManager: React.FC<StatementsManagerProps> = ({
     window.print();
   };
 
+  const handleExcel = () => {
+    if (!selectedAccount) return;
+    exportToExcel(
+      `كشف-${selectedAccount.name}-${selectedYear}`,
+      'كشف الحساب',
+      [
+        { header: 'الشهر', value: st => st.month },
+        { header: 'المطلوب', value: st => st.required },
+        { header: 'المدفوع', value: st => st.paid },
+        { header: 'المتبقي', value: st => st.outstanding },
+        { header: 'الحالة', value: st => st.status },
+      ],
+      filteredStatements,
+    );
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Banner */}
@@ -77,6 +95,14 @@ export const StatementsManager: React.FC<StatementsManagerProps> = ({
         >
           <Printer className="w-4 h-4" />
           طباعة كشف الحساب
+        </button>
+        <button
+          onClick={handleExcel}
+          disabled={!selectedAccount}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-emerald-700 rounded-xl text-xs font-bold transition-all shrink-0 disabled:opacity-50"
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          تصدير Excel
         </button>
       </div>
 
