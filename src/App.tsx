@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserSession } from './types';
 import { storage } from './services/storageService';
+import { supabase } from './services/supabaseClient';
 import { LandingPage } from './components/landing/LandingPage';
 import { LoginPage } from './components/auth/LoginPage';
 import { AdminDashboard } from './components/dashboard/AdminDashboard';
@@ -9,62 +10,85 @@ import { CheckoutPage } from './components/checkout/CheckoutPage';
 import { BillingCycle } from './data/plans';
 
 const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 ساعة
+const SESSION_KEY = 'sandoqi_session_v1';
 
-/** يتحقق أن الجلسة ما زالت صالحة: لم تنتهِ مدتها، والحساب ما زال موجوداً بنفس الدور. */
-function isSessionValid(session: UserSession): boolean {
-  if (!session || !session.issuedAt || Date.now() - session.issuedAt > SESSION_MAX_AGE_MS) {
-    return false;
+/** جلسة الواجهة المحلية فقط (الدور واسم الحساب). الدخول الفعلي يتم عبر Supabase Auth. */
+function readStoredSession(): UserSession | null {
+  try {
+    const saved = localStorage.getItem(SESSION_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved) as UserSession;
+    if (parsed?.issuedAt && Date.now() - parsed.issuedAt <= SESSION_MAX_AGE_MS) {
+      return parsed;
+    }
+  } catch (e) {
+    console.error(e);
   }
-  if (session.role === 'admin') {
-    return session.username === 'admin';
-  }
-  const account = storage.getAccounts().find(
-    a => a.id === session.accountId && a.username === session.username && a.type === session.role
-  );
-  return !!account;
+  localStorage.removeItem(SESSION_KEY);
+  return null;
 }
 
 export default function App() {
   const [currentView, setCurrentView] = useState<'landing' | 'login' | 'app' | 'checkout'>('landing');
   const [checkoutPlan, setCheckoutPlan] = useState<{ planId: string; cycle: BillingCycle }>({ planId: 'pro', cycle: 'yearly' });
-  const [session, setSession] = useState<UserSession | null>(() => {
-    try {
-      storage.init();
-      const saved = localStorage.getItem('sandoqi_session_v1');
-      if (!saved) return null;
-      const parsed = JSON.parse(saved) as UserSession;
-      if (isSessionValid(parsed)) return parsed;
-      localStorage.removeItem('sandoqi_session_v1');
-    } catch (e) {
-      console.error(e);
-    }
-    return null;
-  });
+  const [session, setSession] = useState<UserSession | null>(() => readStoredSession());
+  const [dataReady, setDataReady] = useState(false);
 
-  // لا يوجد دخول تلقائي: أي جلسة غير صالحة أو منتهية تُمسح ويُطلب تسجيل الدخول.
+  // لا يوجد دخول تلقائي: أي جلسة غير صالحة تُمسح ويُطلب تسجيل الدخول.
   useEffect(() => {
     if (session) {
       setCurrentView('app');
     }
   }, []);
 
+  // بعد أي جلسة: نتأكد من جلسة Supabase ونحمّل البيانات من السيرفر قبل عرض اللوحة.
+  useEffect(() => {
+    if (!session) {
+      setDataReady(false);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+      const loaded = !!data.session && (await storage.hydrate());
+      if (cancelled) return;
+      const allowed = loaded && (
+        session.role === 'admin' ||
+        storage.getAccounts().some(a => a.id === session.accountId && a.username === session.username && a.type === session.role)
+      );
+      if (!allowed) {
+        handleLogout();
+        return;
+      }
+      setDataReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
   const handleLoginSuccess = (newSession: UserSession) => {
     const stamped: UserSession = { ...newSession, issuedAt: Date.now() };
-    setSession(stamped);
     try {
-      localStorage.setItem('sandoqi_session_v1', JSON.stringify(stamped));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(stamped));
     } catch (e) {
       console.error(e);
     }
+    setSession(stamped);
     setCurrentView('app');
   };
 
   const handleLogout = () => {
     setSession(null);
+    setDataReady(false);
+    storage.clearCache();
     try {
-      localStorage.removeItem('sandoqi_session_v1');
+      localStorage.removeItem(SESSION_KEY);
     } catch (e) {
       console.error(e);
+    }
+    if (supabase) {
+      void supabase.auth.signOut();
     }
     setCurrentView('landing');
   };
@@ -100,7 +124,13 @@ export default function App() {
         />
       )}
 
-      {currentView === 'app' && session && (
+      {currentView === 'app' && session && !dataReady && (
+        <div className="min-h-screen flex items-center justify-center text-slate-500 text-sm font-bold" dir="rtl">
+          جاري تحميل البيانات من السيرفر...
+        </div>
+      )}
+
+      {currentView === 'app' && session && dataReady && (
         session.role === 'admin' ? (
           <AdminDashboard
             session={session}

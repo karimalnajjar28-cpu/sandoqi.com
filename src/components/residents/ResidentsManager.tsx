@@ -73,7 +73,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
   const [type, setType] = useState<'resident' | 'shop'>('resident');
   const [unitId, setUnitId] = useState('');
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [subscription, setSubscription] = useState(building.defaultSubscription || 150);
   const [joinedDate, setJoinedDate] = useState(new Date().toISOString().split('T')[0]);
@@ -87,7 +86,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     setType('resident');
     setUnitId(units[0]?.id || '');
     setUsername('');
-    setPassword('');
     setPhone('');
     setSubscription(building.defaultSubscription || 150);
     setJoinedDate(new Date().toISOString().split('T')[0]);
@@ -101,7 +99,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     setType(acc.type);
     setUnitId(acc.unitId);
     setUsername(acc.username);
-    setPassword('');
     setPhone(acc.phone);
     setSubscription(acc.monthlySubscription);
     setJoinedDate(acc.joinedDate);
@@ -126,7 +123,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
       name: name.trim(),
       type,
       username: username.trim() || `user_${Date.now().toString().slice(-4)}`,
-      password: password ? password : (editingAccount ? editingAccount.password : '1234'),
       phone: phone.trim(),
       monthlySubscription: Number(subscription) || building.defaultSubscription,
       joinedDate,
@@ -528,7 +524,7 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">اسم تسجيل الدخول</label>
                   <input
@@ -539,17 +535,7 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                     className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono focus:outline-none focus:border-amber-500 text-left"
                   />
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور</label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder={editingAccount ? 'اتركه فارغاً للإبقاء عليها' : 'الافتراضي: 1234'}
-                    className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono focus:outline-none focus:border-amber-500 text-left"
-                  />
-                </div>
+                <p className="mt-1.5 text-[11px] text-slate-400">كلمة المرور لا تُحفظ في النظام. تُضبط من إدارة الدخول في السيرفر.</p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

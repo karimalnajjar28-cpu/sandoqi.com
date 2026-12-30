@@ -49,10 +49,10 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ building, onRe
         return;
       }
       const ok = window.confirm(
-        'سيتم استبدال كل البيانات الحالية بالنسخة المختارة. هذا لا يمكن التراجع عنه. هل تريد المتابعة؟'
+        'سيتم رفع بيانات النسخة إلى السيرفر ودمجها مع البيانات الحالية (السجلات الموجودة ستُحدَّث، ولن يُحذف شيء). هل تريد المتابعة؟'
       );
       if (!ok) return;
-      restoreBackup(parsed as BackupFile);
+      await restoreBackup(parsed as BackupFile);
       window.location.reload();
     } catch {
       setBackupMessage({ type: 'err', text: 'تعذّرت قراءة الملف. تأكد أنه ملف JSON من صندوقي.' });
@@ -82,11 +82,12 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ building, onRe
     onRefresh();
   };
 
-  const handleResetDemo = () => {
-    if (confirm('هل ترغب في إعادة تعيين كافة البيانات إلى بيانات العرض التجريبية النموذجية؟ سيتم حذف التعديلات غير المحفوظة.')) {
-      storage.resetToDemoData();
+  // لا نعيد البيانات التجريبية لأنها تكتب فوق بيانات السيرفر المشتركة. نحدّث الكاش من السيرفر فقط.
+  const handleResetDemo = async () => {
+    if (confirm('هل تريد تحديث البيانات من السيرفر؟ أي تعديل لم يُحفظ سيضيع.')) {
+      const ok = await storage.hydrate();
       onRefresh();
-      alert('تمت استعادة البيانات التجريبية بنجاح.');
+      alert(ok ? 'تم تحديث البيانات من السيرفر.' : 'تعذّر تحديث البيانات. تحقق من الاتصال.');
     }
   };
 
@@ -327,7 +328,7 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ building, onRe
             className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-300 text-slate-600 hover:text-rose-600 hover:border-rose-300 rounded-xl text-xs font-bold transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            استعادة بيانات Demo التجريبية
+            تحديث البيانات من السيرفر
           </button>
         </div>
       </form>

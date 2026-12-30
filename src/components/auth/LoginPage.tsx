@@ -108,11 +108,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
       return;
     }
 
-    // بيانات الحساب المحلية (الوحدة والمبنى) تبقى كما هي حالياً
-    const matched = storage.getAccounts().find(a => a.id === profile.account_id);
+    // تحميل بيانات المبنى من السيرفر، ثم البحث عن الحساب المرتبط بالدخول
+    const loaded = await storage.hydrate();
+    const matched = loaded ? storage.getAccounts().find(a => a.id === profile.account_id) : undefined;
     if (!matched) {
       await supabase.auth.signOut();
-      setErrorMessage('بيانات الحساب غير موجودة على هذا الجهاز. راجع إدارة المبنى.');
+      setErrorMessage('تعذّر تحميل بيانات الحساب. حاول مرة أخرى أو راجع إدارة المبنى.');
       return;
     }
 

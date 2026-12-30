@@ -1,7 +1,11 @@
+import { storage } from './storageService';
+import { supabase } from './supabaseClient';
+import { buildingToRow, unitToRow, accountToRow, paymentToRow, expenseToRow } from './cloudMappers';
+
 /**
- * نسخ احتياطي واستعادة لكل بيانات صندوقي من المتصفح.
- * الملف JSON يُنشأ ويُحمَّل محلياً. لا يُرسل لأي خادم.
- * تحذير: النسخة تحتوي كلمات مرور الحسابات كنص صريح (نفس تخزين المتصفح).
+ * نسخ احتياطي واستعادة لبيانات صندوقي.
+ * التصدير يقرأ من البيانات المحمّلة من السيرفر (بدون كلمات مرور).
+ * الاستعادة ترفع السجلات إلى السيرفر بالدمج (upsert)، ولا تحذف السجلات غير الموجودة في النسخة.
  */
 
 // نفس مفاتيح storageService. أي مفتاح جديد لازم يُضاف هنا.
@@ -36,10 +40,15 @@ export interface BackupFile {
 }
 
 export function createBackup(): BackupFile {
-  const data: Record<string, string | null> = {};
-  for (const key of BACKUP_KEYS) {
-    data[key] = localStorage.getItem(key);
-  }
+  const data: Record<string, string | null> = {
+    sandoqi_buildings_v1: JSON.stringify(storage.getBuildings()),
+    sandoqi_active_building_id_v1: JSON.stringify(storage.getActiveBuildingId()),
+    sandoqi_units_v1: JSON.stringify(storage.getUnits()),
+    sandoqi_accounts_v1: JSON.stringify(storage.getAccounts()),
+    sandoqi_payments_v1: JSON.stringify(storage.getPayments()),
+    sandoqi_expenses_v1: JSON.stringify(storage.getExpenses()),
+    sandoqi_audit_logs_v1: JSON.stringify(storage.getAuditLogs()),
+  };
   return {
     format: FORMAT,
     version: VERSION,
@@ -95,15 +104,30 @@ export function validateBackup(obj: unknown): string | null {
 }
 
 /**
- * يستبدل البيانات الحالية بالنسخة. يُستدعى بعد validateBackup ونجاح التأكيد.
+ * يرفع بيانات النسخة إلى السيرفر بالدمج، ثم يعيد تحميل الكاش.
+ * يُستدعى بعد validateBackup ونجاح التأكيد. يرمي خطأ عند الفشل.
  */
-export function restoreBackup(backup: BackupFile): void {
-  for (const key of BACKUP_KEYS) {
+export async function restoreBackup(backup: BackupFile): Promise<void> {
+  if (!supabase) throw new Error('الخدمة غير مُعدّة.');
+  const parse = (key: string): any[] => {
     const raw = backup.data[key];
-    if (raw === null || raw === undefined) {
-      localStorage.removeItem(key);
-    } else {
-      localStorage.setItem(key, raw);
-    }
+    if (!raw) return [];
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list : [];
+  };
+  const tables: [string, any[], (x: any) => Record<string, unknown>][] = [
+    ['buildings', parse('sandoqi_buildings_v1'), buildingToRow],
+    ['units', parse('sandoqi_units_v1'), unitToRow],
+    ['accounts', parse('sandoqi_accounts_v1'), accountToRow],
+    ['payments', parse('sandoqi_payments_v1'), paymentToRow],
+    ['expenses', parse('sandoqi_expenses_v1'), expenseToRow],
+  ];
+  // الترتيب مهم: المباني أولاً ثم الوحدات والحسابات ثم الحركات
+  for (const [table, list, toRow] of tables) {
+    if (list.length === 0) continue;
+    const rows = list.map(toRow);
+    const { error } = await supabase.from(table).upsert(rows);
+    if (error) throw new Error(`تعذّر استعادة ${table}: ${error.message}`);
   }
+  await storage.hydrate();
 }
