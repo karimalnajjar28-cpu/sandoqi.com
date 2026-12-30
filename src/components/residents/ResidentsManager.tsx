@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Account, Building, Unit } from '../../types';
 import { storage } from '../../services/storageService';
+import { supabase } from '../../services/supabaseClient';
 import { formatCurrency, calculateAccountBalance } from '../../services/financialService';
 import { exportToExcel } from '../../services/exportService';
 import { 
@@ -66,6 +67,8 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
   const [filterStatus, setFilterStatus] = useState<'all' | 'paid' | 'overdue'>('all');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newLogin, setNewLogin] = useState<{ username: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
 
   // Form states
@@ -106,13 +109,27 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const LOGIN_ERRORS: Record<string, string> = {
+    invalid_username: 'اسم الدخول لازم يكون حروفاً إنجليزية وأرقاماً فقط (3 إلى 30 حرفاً).',
+    username_taken: 'اسم الدخول مستخدم من قبل. اختر اسماً آخر.',
+    forbidden: 'ليس لديك صلاحية لإنشاء دخول. سجّل الدخول كمدير.',
+    forbidden_building: 'هذا المبنى غير مسموح لك به.',
+    save_failed: 'تعذّر حفظ الحساب على السيرفر. حاول مرة أخرى.',
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     const selectedUnit = units.find(u => u.id === unitId);
     const unitNumber = selectedUnit ? selectedUnit.unitNumber : 'غير محدد';
     const floor = selectedUnit ? selectedUnit.floor : 1;
+    const finalUsername = (username.trim() || `user_${Date.now().toString().slice(-4)}`).toLowerCase();
+
+    if (!editingAccount && !/^[a-z0-9_.-]{3,30}$/.test(finalUsername)) {
+      alert(LOGIN_ERRORS.invalid_username);
+      return;
+    }
 
     const accountToSave: Account = {
       id: editingAccount ? editingAccount.id : 'acc-' + Date.now().toString(36),
@@ -122,7 +139,7 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
       floor,
       name: name.trim(),
       type,
-      username: username.trim() || `user_${Date.now().toString().slice(-4)}`,
+      username: finalUsername,
       phone: phone.trim(),
       monthlySubscription: Number(subscription) || building.defaultSubscription,
       joinedDate,
@@ -130,6 +147,27 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     };
 
     storage.saveAccount(accountToSave);
+
+    // حساب جديد: ننشئ له دخولاً في Supabase عبر الخادم. إذا فشل نتراجع عن الحساب.
+    if (!editingAccount && supabase) {
+      const { data, error } = await supabase.functions.invoke('manage-login', {
+        body: { action: 'create', account: accountToSave },
+      });
+      if (error || !data?.password) {
+        let code = '';
+        try {
+          code = (await (error as any)?.context?.json())?.error ?? '';
+        } catch {
+          code = '';
+        }
+        storage.deleteAccount(accountToSave.id);
+        alert(LOGIN_ERRORS[code] ?? 'تعذّر إنشاء دخول الحساب. حاول مرة أخرى.');
+        return;
+      }
+      setNewLogin({ username: data.username, password: data.password });
+      setCopied(false);
+    }
+
     setIsModalOpen(false);
     onRefresh();
   };
@@ -467,6 +505,40 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
       </div>
 
       {/* Add / Edit Account Modal */}
+      {newLogin && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4" dir="rtl">
+          <div className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl">
+            <h3 className="text-base font-black text-slate-900">تم إنشاء دخول الحساب</h3>
+            <p className="mt-2 text-xs text-slate-500">انسخ كلمة المرور وأرسلها للساكن الآن. لن تظهر مرة أخرى.</p>
+            <div className="mt-4 space-y-2">
+              <div className="text-xs text-slate-500">اسم الدخول</div>
+              <div className="font-mono text-sm font-bold text-slate-800 text-left select-all">{newLogin.username}</div>
+              <div className="text-xs text-slate-500 pt-2">كلمة المرور</div>
+              <div className="font-mono text-sm font-bold text-slate-800 text-left select-all break-all">{newLogin.password}</div>
+            </div>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(newLogin.password);
+                  setCopied(true);
+                }}
+                className="flex-1 min-h-[44px] rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {copied ? 'تم النسخ' : 'نسخ كلمة المرور'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewLogin(null)}
+                className="flex-1 min-h-[44px] rounded-xl bg-amber-600 hover:bg-amber-700 text-xs font-bold text-white"
+              >
+                تم، أغلق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end md:justify-center md:items-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-t-3xl md:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom md:zoom-in-95 duration-200">
