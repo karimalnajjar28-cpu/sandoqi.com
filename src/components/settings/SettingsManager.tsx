@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Building } from '../../types';
 import { storage } from '../../services/storageService';
+import { downloadBackup, validateBackup, restoreBackup, BackupFile } from '../../services/backupService';
 import { 
   Settings as SettingsIcon, 
   Save, 
@@ -11,7 +12,9 @@ import {
   DollarSign, 
   Bell,
   Lock,
-  Database
+  Database,
+  Download,
+  Upload
 } from 'lucide-react';
 
 interface SettingsManagerProps {
@@ -32,6 +35,29 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ building, onRe
   const [notes, setNotes] = useState(building.notes || '');
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // نفرغ الحقل ليقدر يختار نفس الملف مرة ثانية
+    if (!file) return;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      const error = validateBackup(parsed);
+      if (error) {
+        setBackupMessage({ type: 'err', text: error });
+        return;
+      }
+      const ok = window.confirm(
+        'سيتم استبدال كل البيانات الحالية بالنسخة المختارة. هذا لا يمكن التراجع عنه. هل تريد المتابعة؟'
+      );
+      if (!ok) return;
+      restoreBackup(parsed as BackupFile);
+      window.location.reload();
+    } catch {
+      setBackupMessage({ type: 'err', text: 'تعذّرت قراءة الملف. تأكد أنه ملف JSON من صندوقي.' });
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -235,6 +261,53 @@ export const SettingsManager: React.FC<SettingsManagerProps> = ({ building, onRe
               placeholder="معلومات إضافية تظهر في تذييل الإيصالات أو للمقيمين..."
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-slate-800 focus:outline-none focus:border-amber-500"
             />
+          </div>
+        </div>
+
+        {/* Backup & Restore */}
+        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
+            <Database className="w-4 h-4 text-amber-600" />
+            <h3 className="text-sm font-bold text-slate-800">النسخ الاحتياطي والاستعادة</h3>
+          </div>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            احفظ نسخة من كل البيانات (المباني والوحدات والحسابات والدفعات والمصاريف والسجل) في ملف على جهازك.
+            استخدمها لاستعادة البيانات إذا مسحت المتصفح أو غيّرت الجهاز.
+          </p>
+          <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3 leading-relaxed">
+            تنبيه: الملف يحتوي كلمات مرور الحسابات كنص صريح. احفظه في مكان آمن ولا تشاركه.
+          </p>
+
+          {backupMessage && (
+            <div
+              className={`text-xs rounded-xl p-3 border ${
+                backupMessage.type === 'ok'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-800'
+              }`}
+            >
+              {backupMessage.text}
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                downloadBackup();
+                setBackupMessage({ type: 'ok', text: 'تم تنزيل النسخة الاحتياطية.' });
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold"
+            >
+              <Download className="w-4 h-4" />
+              تنزيل نسخة احتياطية
+            </button>
+
+            <label className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 border border-slate-300 hover:border-slate-400 text-slate-700 rounded-xl text-xs font-bold cursor-pointer">
+              <Upload className="w-4 h-4" />
+              استعادة من ملف
+              <input type="file" accept="application/json,.json" onChange={handleRestoreFile} className="sr-only" />
+            </label>
           </div>
         </div>
 
