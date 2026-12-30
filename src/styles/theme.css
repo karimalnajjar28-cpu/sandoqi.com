@@ -226,7 +226,17 @@ input:focus, select:focus, textarea:focus {
 
 /* ---------- نطاق الهبوط (متوافق مع الماضي، نفس القيم الآن) ---------- */
 .dark-zone {
-  --c-surface-solid: #292524;
+  /* صفحة الهبوط داكنة: النصوص الفاتحة تأخذ قيم مقياس النص الحقيقية */
+  --color-slate-50: #1C1917;
+  --color-slate-100: #292524;
+  --color-slate-200: #44403C;
+  --color-slate-300: #D6D3D1;
+  --color-slate-400: #A8A29E;
+  --color-slate-500: #A8A29E;
+  --color-slate-600: #D6D3D1;
+  --color-slate-700: #E7E5E4;
+  --color-slate-800: #F5F5F4;
+  --color-slate-900: #F5F5F4;
 }
 
 /* ---------- طباعة الإيصالات والتقارير على ورق أبيض ---------- */
