@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { UserSession } from '../../types';
 import { storage } from '../../services/storageService';
+import { supabase } from '../../services/supabaseClient';
+
+// حساب المدير في Supabase Auth. كلمة المرور لا تُخزَّن هنا ولا في المتصفح.
+const ADMIN_EMAIL = 'admin@sandoqi.app';
 import { 
   Lock, 
   User, 
@@ -22,7 +26,7 @@ interface LoginPageProps {
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLanding }) => {
   const [role, setRole] = useState<'admin' | 'resident' | 'shop'>('admin');
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('1234');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -32,7 +36,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
     setErrorMessage(null);
     if (newRole === 'admin') {
       setUsername('admin');
-      setPassword('1234');
+      setPassword('');
     } else if (newRole === 'resident') {
       setUsername('apt4'); // Khalid Abdurrahman in Demo
       setPassword('1234');
@@ -44,27 +48,42 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
 
   const DEFAULT_PASSWORD = '1234';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setIsLoading(true);
 
+    // المدير: التحقق عبر Supabase Auth
+    if (role === 'admin') {
+      if (username.trim().toLowerCase() !== 'admin') {
+        setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة.');
+        return;
+      }
+      if (!supabase) {
+        setErrorMessage('خدمة تسجيل الدخول غير مُعدّة. تواصل مع الدعم.');
+        return;
+      }
+      setIsLoading(true);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: ADMIN_EMAIL,
+        password,
+      });
+      setIsLoading(false);
+      if (error || !data.session) {
+        setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة، أو تعذّر الاتصال بالخادم.');
+        return;
+      }
+      onLoginSuccess({
+        role: 'admin',
+        username: 'admin',
+        name: 'مدير الصندوق والنظام',
+      });
+      return;
+    }
+
+    setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
       const cleanUser = username.trim().toLowerCase();
-
-      if (role === 'admin') {
-        if (cleanUser === 'admin' && password === DEFAULT_PASSWORD) {
-          onLoginSuccess({
-            role: 'admin',
-            username: 'admin',
-            name: 'مدير الصندوق والنظام',
-          });
-        } else {
-          setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة (استخدم: admin / 1234)');
-        }
-        return;
-      }
 
       // Resident or shop: the account must exist for this role AND the password must match.
       const accounts = storage.getAccounts();
@@ -211,7 +230,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-[11px] text-slate-600 space-y-1">
             <span className="font-bold text-slate-800 block">بيانات تجربة العرض:</span>
             {role === 'admin' ? (
-              <p>المدير: <code className="font-bold text-amber-700">admin</code> · كلمة المرور: <code className="font-bold text-amber-700">1234</code></p>
+              <p>المدير: <code className="font-bold text-amber-700">admin</code> · كلمة المرور: الخاصة بالمدير</p>
             ) : role === 'resident' ? (
               <p>الساكن: <code className="font-bold text-amber-700">apt4</code> · كلمة المرور: <code className="font-bold text-amber-700">1234</code></p>
             ) : (
