@@ -25,6 +25,31 @@ interface ResidentsManagerProps {
   onSelectAccountStatements?: (accountId: string) => void;
 }
 
+/**
+ * رابط تذكير واتساب بالمتأخرات. لا يرسل شيئاً تلقائياً:
+ * يفتح واتساب برسالة جاهزة، والمستخدم يراجعها ويضغط إرسال بنفسه.
+ * يعتمد فقط على الهاتف والرصيد المحسوب والمبلغ الموجود في الحساب.
+ */
+const buildReminderUrl = (
+  acc: Account,
+  outstanding: number,
+  currency: string,
+  buildingName: string,
+): string | null => {
+  let digits = (acc.phone || '').replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  // الرقم المحلي (يبدأ بصفر) يُحوَّل لصيغة دولية: 0599... -> 970599...
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (digits.startsWith('0')) digits = '970' + digits.slice(1);
+  const text =
+    `السلام عليكم ${acc.name}،\n` +
+    `نذكّركم بوجود متأخرات على ${acc.type === 'shop' ? 'المحل' : 'الوحدة'} ${acc.unitNumber} في ${buildingName}.\n` +
+    `المبلغ المتبقي: ${formatCurrency(outstanding, currency)}\n\n` +
+    `نرجو التكرم بالتسديد في أقرب وقت. شكراً لتعاونكم.\n` +
+    `صندوقي - منصة إدارة أموال المباني`;
+  return `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`;
+};
+
 export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
   building,
   onRefresh,
@@ -265,6 +290,17 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1">
+                    {!isPaid && buildReminderUrl(acc, acc.financials.outstanding, currency, building.name) && (
+                      <a
+                        href={buildReminderUrl(acc, acc.financials.outstanding, currency, building.name)!}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="min-h-[36px] px-2.5 inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-[11px] font-bold"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>تذكير واتساب</span>
+                      </a>
+                    )}
                     {onSelectAccountStatements && (
                       <button
                         onClick={() => onSelectAccountStatements(acc.id)}
@@ -370,6 +406,18 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                             >
                               كشف الحساب
                             </button>
+                          )}
+                          {!isPaid && buildReminderUrl(acc, acc.financials.outstanding, currency, building.name) && (
+                            <a
+                              href={buildReminderUrl(acc, acc.financials.outstanding, currency, building.name)!}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="min-h-[34px] px-2 inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors text-[11px] font-bold"
+                              title="إرسال تذكير بالمتأخرات عبر واتساب"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>تذكير</span>
+                            </a>
                           )}
                           <button
                             onClick={() => openEditModal(acc)}
