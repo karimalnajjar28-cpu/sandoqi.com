@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import { UserSession } from '../../types';
 import { storage } from '../../services/storageService';
+import { supabase } from '../../services/supabaseClient';
+
+// حساب المدير في Supabase Auth. كلمة المرور لا تُخزَّن هنا ولا في المتصفح.
+const ADMIN_EMAIL = 'admin@sandoqi.app';
 import { 
   Lock, 
   User, 
@@ -12,6 +16,7 @@ import {
   Building2,
   CheckCircle2
 } from 'lucide-react';
+import { BrandMark } from '../brand/BrandMark';
 
 interface LoginPageProps {
   onLoginSuccess: (session: UserSession) => void;
@@ -21,7 +26,7 @@ interface LoginPageProps {
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLanding }) => {
   const [role, setRole] = useState<'admin' | 'resident' | 'shop'>('admin');
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('1234');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -31,71 +36,95 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
     setErrorMessage(null);
     if (newRole === 'admin') {
       setUsername('admin');
-      setPassword('1234');
+      setPassword('');
     } else if (newRole === 'resident') {
       setUsername('apt4'); // Khalid Abdurrahman in Demo
-      setPassword('1234');
+      setPassword('');
     } else if (newRole === 'shop') {
       setUsername('shop1'); // Noor Pharmacy in Demo
-      setPassword('1234');
+      setPassword('');
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setIsLoading(true);
 
-    setTimeout(() => {
+    // المدير: التحقق عبر Supabase Auth
+    if (role === 'admin') {
+      if (username.trim().toLowerCase() !== 'admin') {
+        setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة.');
+        return;
+      }
+      if (!supabase) {
+        setErrorMessage('خدمة تسجيل الدخول غير مُعدّة. تواصل مع الدعم.');
+        return;
+      }
+      setIsLoading(true);
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: ADMIN_EMAIL,
+        password,
+      });
       setIsLoading(false);
-      const cleanUser = username.trim().toLowerCase();
-
-      if (role === 'admin') {
-        if (cleanUser === 'admin' && password === '1234') {
-          onLoginSuccess({
-            role: 'admin',
-            username: 'admin',
-            name: 'مدير الصندوق والنظام',
-          });
-          return;
-        } else {
-          setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة (استخدم: admin / 1234)');
-          return;
-        }
+      if (error || !data.session) {
+        setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة، أو تعذّر الاتصال بالخادم.');
+        return;
       }
+      onLoginSuccess({
+        role: 'admin',
+        username: 'admin',
+        name: 'مدير الصندوق والنظام',
+      });
+      return;
+    }
 
-      // Check Resident or Shop
-      const accounts = storage.getAccounts();
-      const matched = accounts.find(
-        a => a.username.toLowerCase() === cleanUser && a.type === role
-      );
+    // الساكن والمحل: التحقق من كلمة المرور عبر Supabase، ثم التأكد أن الدور صحيح
+    const cleanUser = username.trim().toLowerCase();
+    if (!supabase) {
+      setErrorMessage('خدمة تسجيل الدخول غير مُعدّة. تواصل مع الدعم.');
+      return;
+    }
+    setIsLoading(true);
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: `${cleanUser}@sandoqi.app`,
+      password,
+    });
+    if (error || !data.user) {
+      setIsLoading(false);
+      setErrorMessage('اسم المستخدم أو كلمة المرور غير صحيحة، أو تعذّر الاتصال بالخادم.');
+      return;
+    }
 
-      if (matched) {
-        onLoginSuccess({
-          role: matched.type,
-          username: matched.username,
-          name: matched.name,
-          buildingId: matched.buildingId,
-          accountId: matched.id,
-          unitNumber: matched.unitNumber,
-        });
-      } else {
-        // Fallback demo login if matching username was not found
-        const firstByType = accounts.find(a => a.type === role) || accounts[0];
-        if (firstByType && password === '1234') {
-          onLoginSuccess({
-            role,
-            username: cleanUser,
-            name: `${firstByType.name}`,
-            buildingId: firstByType.buildingId,
-            accountId: firstByType.id,
-            unitNumber: firstByType.unitNumber,
-          });
-        } else {
-          setErrorMessage('بيانات الدخول غير صحيحة. يرجى التأكد من اسم المستخدم أو مراجعة إدارة المبنى.');
-        }
-      }
-    }, 350);
+    // الدور لازم يطابق: الساكن لا يدخل كمحل والعكس
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, account_id')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    setIsLoading(false);
+    if (!profile || profile.role !== role) {
+      await supabase.auth.signOut();
+      setErrorMessage('هذا الحساب غير مسجل بهذا النوع. اختر النوع الصحيح.');
+      return;
+    }
+
+    // تحميل بيانات المبنى من السيرفر، ثم البحث عن الحساب المرتبط بالدخول
+    const loaded = await storage.hydrate();
+    const matched = loaded ? storage.getAccounts().find(a => a.id === profile.account_id) : undefined;
+    if (!matched) {
+      await supabase.auth.signOut();
+      setErrorMessage('تعذّر تحميل بيانات الحساب. حاول مرة أخرى أو راجع إدارة المبنى.');
+      return;
+    }
+
+    onLoginSuccess({
+      role: matched.type,
+      username: matched.username,
+      name: matched.name,
+      buildingId: matched.buildingId,
+      accountId: matched.id,
+      unitNumber: matched.unitNumber,
+    });
   };
 
   return (
@@ -115,13 +144,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
       </div>
 
       {/* Main Login Card */}
-      <div className="w-full max-w-sm bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs">
+      <div className="w-full max-w-sm bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-xs anim-fade-up">
         
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-amber-500 mx-auto flex items-center justify-center text-slate-950 font-black text-xl shadow-xs mb-3">
-            ص
-          </div>
+          <BrandMark size={60} className="mx-auto mb-3" />
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">صندوقي</h1>
           <p className="text-xs text-slate-500 mt-1">
             تسجيل الدخول إلى حساب الصندوق
@@ -215,13 +242,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToLa
 
           {/* Quick Demo Hint */}
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-[11px] text-slate-600 space-y-1">
-            <span className="font-bold text-slate-800 block">بيانات تجربة العرض:</span>
+            <span className="font-bold text-slate-800 block">أمثلة لأسماء الدخول:</span>
             {role === 'admin' ? (
-              <p>المدير: <code className="font-bold text-amber-700">admin</code> · كلمة المرور: <code className="font-bold text-amber-700">1234</code></p>
+              <p>المدير: <code className="font-bold text-amber-700">admin</code> · كلمة المرور: الخاصة بالمدير</p>
             ) : role === 'resident' ? (
-              <p>الساكن: <code className="font-bold text-amber-700">apt4</code> · كلمة المرور: <code className="font-bold text-amber-700">1234</code></p>
+              <p>الساكن: <code className="font-bold text-amber-700">apt4</code> · كلمة المرور: التي أعطتك إياها الإدارة</p>
             ) : (
-              <p>المحل: <code className="font-bold text-amber-700">shop1</code> · كلمة المرور: <code className="font-bold text-amber-700">1234</code></p>
+              <p>المحل: <code className="font-bold text-amber-700">shop1</code> · كلمة المرور: التي أعطتك إياها الإدارة</p>
             )}
           </div>
 

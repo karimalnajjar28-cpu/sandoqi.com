@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Account, Building, Unit } from '../../types';
 import { storage } from '../../services/storageService';
+import { supabase } from '../../services/supabaseClient';
 import { formatCurrency, calculateAccountBalance } from '../../services/financialService';
+import { exportToExcel } from '../../services/exportService';
 import { 
   Users, 
   Plus, 
@@ -16,7 +18,8 @@ import {
   X,
   CreditCard,
   FileText,
-  MessageCircle
+  MessageCircle,
+  FileSpreadsheet
 } from 'lucide-react';
 
 interface ResidentsManagerProps {
@@ -24,6 +27,31 @@ interface ResidentsManagerProps {
   onRefresh: () => void;
   onSelectAccountStatements?: (accountId: string) => void;
 }
+
+/**
+ * رابط تذكير واتساب بالمتأخرات. لا يرسل شيئاً تلقائياً:
+ * يفتح واتساب برسالة جاهزة، والمستخدم يراجعها ويضغط إرسال بنفسه.
+ * يعتمد فقط على الهاتف والرصيد المحسوب والمبلغ الموجود في الحساب.
+ */
+const buildReminderUrl = (
+  acc: Account,
+  outstanding: number,
+  currency: string,
+  buildingName: string,
+): string | null => {
+  let digits = (acc.phone || '').replace(/[^0-9]/g, '');
+  if (!digits) return null;
+  // الرقم المحلي (يبدأ بصفر) يُحوَّل لصيغة دولية: 0599... -> 970599...
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (digits.startsWith('0')) digits = '970' + digits.slice(1);
+  const text =
+    `السلام عليكم ${acc.name}،\n` +
+    `نذكّركم بوجود متأخرات على ${acc.type === 'shop' ? 'المحل' : 'الوحدة'} ${acc.unitNumber} في ${buildingName}.\n` +
+    `المبلغ المتبقي: ${formatCurrency(outstanding, currency)}\n\n` +
+    `نرجو التكرم بالتسديد في أقرب وقت. شكراً لتعاونكم.\n` +
+    `صندوقي - منصة إدارة أموال المباني`;
+  return `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(text)}`;
+};
 
 export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
   building,
@@ -39,6 +67,8 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
   const [filterStatus, setFilterStatus] = useState<'all' | 'paid' | 'overdue'>('all');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [newLogin, setNewLogin] = useState<{ username: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
 
   // Form states
@@ -46,7 +76,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
   const [type, setType] = useState<'resident' | 'shop'>('resident');
   const [unitId, setUnitId] = useState('');
   const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [subscription, setSubscription] = useState(building.defaultSubscription || 150);
   const [joinedDate, setJoinedDate] = useState(new Date().toISOString().split('T')[0]);
@@ -60,7 +89,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     setType('resident');
     setUnitId(units[0]?.id || '');
     setUsername('');
-    setPassword('');
     setPhone('');
     setSubscription(building.defaultSubscription || 150);
     setJoinedDate(new Date().toISOString().split('T')[0]);
@@ -74,7 +102,6 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     setType(acc.type);
     setUnitId(acc.unitId);
     setUsername(acc.username);
-    setPassword('');
     setPhone(acc.phone);
     setSubscription(acc.monthlySubscription);
     setJoinedDate(acc.joinedDate);
@@ -82,13 +109,27 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     setIsModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const LOGIN_ERRORS: Record<string, string> = {
+    invalid_username: 'اسم الدخول لازم يكون حروفاً إنجليزية وأرقاماً فقط (3 إلى 30 حرفاً).',
+    username_taken: 'اسم الدخول مستخدم من قبل. اختر اسماً آخر.',
+    forbidden: 'ليس لديك صلاحية لإنشاء دخول. سجّل الدخول كمدير.',
+    forbidden_building: 'هذا المبنى غير مسموح لك به.',
+    save_failed: 'تعذّر حفظ الحساب على السيرفر. حاول مرة أخرى.',
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
 
     const selectedUnit = units.find(u => u.id === unitId);
     const unitNumber = selectedUnit ? selectedUnit.unitNumber : 'غير محدد';
     const floor = selectedUnit ? selectedUnit.floor : 1;
+    const finalUsername = (username.trim() || `user_${Date.now().toString().slice(-4)}`).toLowerCase();
+
+    if (!editingAccount && !/^[a-z0-9_.-]{3,30}$/.test(finalUsername)) {
+      alert(LOGIN_ERRORS.invalid_username);
+      return;
+    }
 
     const accountToSave: Account = {
       id: editingAccount ? editingAccount.id : 'acc-' + Date.now().toString(36),
@@ -98,8 +139,7 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
       floor,
       name: name.trim(),
       type,
-      username: username.trim() || `user_${Date.now().toString().slice(-4)}`,
-      password: password ? password : (editingAccount ? editingAccount.password : '1234'),
+      username: finalUsername,
       phone: phone.trim(),
       monthlySubscription: Number(subscription) || building.defaultSubscription,
       joinedDate,
@@ -107,6 +147,27 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
     };
 
     storage.saveAccount(accountToSave);
+
+    // حساب جديد: ننشئ له دخولاً في Supabase عبر الخادم. إذا فشل نتراجع عن الحساب.
+    if (!editingAccount && supabase) {
+      const { data, error } = await supabase.functions.invoke('manage-login', {
+        body: { action: 'create', account: accountToSave },
+      });
+      if (error || !data?.password) {
+        let code = '';
+        try {
+          code = (await (error as any)?.context?.json())?.error ?? '';
+        } catch {
+          code = '';
+        }
+        storage.deleteAccount(accountToSave.id);
+        alert(LOGIN_ERRORS[code] ?? 'تعذّر إنشاء دخول الحساب. حاول مرة أخرى.');
+        return;
+      }
+      setNewLogin({ username: data.username, password: data.password });
+      setCopied(false);
+    }
+
     setIsModalOpen(false);
     onRefresh();
   };
@@ -181,6 +242,30 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
         </div>
 
+        <button
+          onClick={() =>
+            exportToExcel(
+              `حسابات-${building.name}`,
+              'الحسابات',
+              [
+                { header: 'الاسم', value: a => a.financials.name },
+                { header: 'الوحدة', value: a => a.unitNumber },
+                { header: 'النوع', value: a => (a.type === 'shop' ? 'محل' : 'شقة') },
+                { header: 'الهاتف', value: a => a.phone || '' },
+                { header: 'الاشتراك الشهري', value: a => a.monthlySubscription },
+                { header: 'المدفوع', value: a => a.financials.totalPaid },
+                { header: 'المتأخرات', value: a => a.financials.outstanding },
+                { header: 'الحالة', value: a => (a.financials.outstanding === 0 ? 'مسدد' : 'متأخر') },
+              ],
+              filtered,
+            )
+          }
+          disabled={filtered.length === 0}
+          className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 bg-white border border-slate-200 hover:bg-slate-50 text-emerald-700 rounded-xl text-xs font-bold disabled:opacity-50"
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          تصدير Excel
+        </button>
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <select
             value={filterType}
@@ -265,6 +350,17 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1">
+                    {!isPaid && buildReminderUrl(acc, acc.financials.outstanding, currency, building.name) && (
+                      <a
+                        href={buildReminderUrl(acc, acc.financials.outstanding, currency, building.name)!}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="min-h-[36px] px-2.5 inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg text-[11px] font-bold"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>تذكير واتساب</span>
+                      </a>
+                    )}
                     {onSelectAccountStatements && (
                       <button
                         onClick={() => onSelectAccountStatements(acc.id)}
@@ -371,6 +467,18 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                               كشف الحساب
                             </button>
                           )}
+                          {!isPaid && buildReminderUrl(acc, acc.financials.outstanding, currency, building.name) && (
+                            <a
+                              href={buildReminderUrl(acc, acc.financials.outstanding, currency, building.name)!}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="min-h-[34px] px-2 inline-flex items-center gap-1 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors text-[11px] font-bold"
+                              title="إرسال تذكير بالمتأخرات عبر واتساب"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>تذكير</span>
+                            </a>
+                          )}
                           <button
                             onClick={() => openEditModal(acc)}
                             className="min-h-[34px] min-w-[34px] flex items-center justify-center text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100"
@@ -397,6 +505,40 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
       </div>
 
       {/* Add / Edit Account Modal */}
+      {newLogin && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/50 p-4" dir="rtl">
+          <div className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-xl">
+            <h3 className="text-base font-black text-slate-900">تم إنشاء دخول الحساب</h3>
+            <p className="mt-2 text-xs text-slate-500">انسخ كلمة المرور وأرسلها للساكن الآن. لن تظهر مرة أخرى.</p>
+            <div className="mt-4 space-y-2">
+              <div className="text-xs text-slate-500">اسم الدخول</div>
+              <div className="font-mono text-sm font-bold text-slate-800 text-left select-all">{newLogin.username}</div>
+              <div className="text-xs text-slate-500 pt-2">كلمة المرور</div>
+              <div className="font-mono text-sm font-bold text-slate-800 text-left select-all break-all">{newLogin.password}</div>
+            </div>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(newLogin.password);
+                  setCopied(true);
+                }}
+                className="flex-1 min-h-[44px] rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                {copied ? 'تم النسخ' : 'نسخ كلمة المرور'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewLogin(null)}
+                className="flex-1 min-h-[44px] rounded-xl bg-amber-600 hover:bg-amber-700 text-xs font-bold text-white"
+              >
+                تم، أغلق
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex flex-col justify-end md:justify-center md:items-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
           <div className="bg-white rounded-t-3xl md:rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom md:zoom-in-95 duration-200">
@@ -454,7 +596,7 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1.5">اسم تسجيل الدخول</label>
                   <input
@@ -465,17 +607,7 @@ export const ResidentsManager: React.FC<ResidentsManagerProps> = ({
                     className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono focus:outline-none focus:border-amber-500 text-left"
                   />
                 </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور</label>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={e => setPassword(e.target.value)}
-                    placeholder={editingAccount ? 'اتركه فارغاً للإبقاء عليها' : 'الافتراضي: 1234'}
-                    className="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 font-mono focus:outline-none focus:border-amber-500 text-left"
-                  />
-                </div>
+                <p className="mt-1.5 text-[11px] text-slate-400">كلمة المرور لا تُحفظ في النظام. تُضبط من إدارة الدخول في السيرفر.</p>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

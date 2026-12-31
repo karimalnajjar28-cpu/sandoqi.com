@@ -41,6 +41,9 @@ import {
   Calendar,
   Grid
 } from 'lucide-react';
+import { BrandMark } from '../brand/BrandMark';
+import { subscriptionService } from '../../services/subscriptionService';
+import { ENTITLEMENTS, Entitlements, PLAN_LABEL } from '../../data/plans';
 
 interface AdminDashboardProps {
   session: UserSession;
@@ -68,7 +71,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onLogout,
   onBackToLanding,
 }) => {
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+  const [activeTab, setActiveTabRaw] = useState<AdminTab>('overview');
+  const [lockedTab, setLockedTab] = useState<AdminTab | null>(null);
+  const ent = subscriptionService.entitlements();
+  const planId = subscriptionService.planId();
+
+  // الميزات المقفلة حسب الباقة
+  const TAB_REQUIRES: Partial<Record<AdminTab, keyof Entitlements>> = {
+    audit: 'auditLog',
+    import: 'excelImport',
+    assistant: 'assistant',
+  };
+  const LOCKED_LABEL: Partial<Record<AdminTab, string>> = {
+    audit: 'سجل التدقيق والحركات',
+    import: 'استيراد Excel',
+    assistant: 'مساعد الصندوق الذكي',
+  };
+  const setActiveTab = (tab: AdminTab) => {
+    const req = TAB_REQUIRES[tab];
+    if (req && !ent[req]) {
+      setLockedTab(tab);
+      return;
+    }
+    setLockedTab(null);
+    setActiveTabRaw(tab);
+  };
+  const openExcel = () => {
+    if (!ent.excelImport) {
+      setLockedTab('import');
+      return;
+    }
+    setIsExcelModalOpen(true);
+  };
+  const renderTab = lockedTab ? '__locked__' : activeTab;
   const [activeBuildingId, setActiveBuildingId] = useState<string>(() => storage.getActiveBuildingId());
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
@@ -127,9 +162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* 1. Mobile Top Compact Header (Sticky, clean, minimal) */}
       <header className="md:hidden sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm shadow-xs">
-            ص
-          </div>
+          <BrandMark size={32} />
           <div>
             <span className="font-bold text-slate-900 text-xs block leading-tight">صندوقي</span>
             <div className="flex items-center gap-1">
@@ -153,14 +186,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setActiveTab('payments')}
-            className="min-h-[36px] px-2.5 py-1 bg-amber-500 text-slate-950 rounded-lg text-[11px] font-bold shadow-xs flex items-center gap-1 cursor-pointer"
+            className="min-h-[44px] px-3 py-2 bg-amber-500 text-slate-950 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>دفعة</span>
           </button>
           <button
-            onClick={() => setIsExcelModalOpen(true)}
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center p-1.5 bg-slate-100 text-emerald-700 rounded-lg text-xs"
+            onClick={() => openExcel()}
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center p-1.5 bg-slate-100 text-emerald-700 rounded-lg text-xs"
             title="استيراد Excel"
           >
             <FileSpreadsheet className="w-4 h-4" />
@@ -178,12 +211,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onClick={() => setActiveTab('overview')}
               className="flex items-center gap-2.5 cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-black text-base shadow-xs">
-                ص
-              </div>
+              <BrandMark size={38} />
               <div>
                 <span className="font-black text-slate-900 text-base tracking-tight leading-tight block">صندوقي</span>
-                <span className="text-[10px] text-slate-400 font-medium">لوحة إدارة الصندوق</span>
+                <span className="text-[10px] text-slate-400 font-medium">لوحة إدارة الصندوق · الباقة {PLAN_LABEL[planId]}</span>
               </div>
             </div>
           </div>
@@ -215,7 +246,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   key={item.id}
                   onClick={() => {
                     if (item.id === 'import') {
-                      setIsExcelModalOpen(true);
+                      openExcel();
                     } else {
                       setActiveTab(item.id);
                       if (item.id !== 'reports') {
@@ -269,6 +300,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* 3. Main Content Area */}
       <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6 pb-24 md:pb-8">
+        {lockedTab && (
+          <div className="max-w-xl mx-auto mt-8 bg-white border border-amber-200 rounded-2xl p-6 text-center space-y-3 shadow-xs">
+            <div className="text-lg font-black text-slate-900">هذه الميزة غير متاحة في باقتك الحالية</div>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              باقتك الحالية: <span className="font-bold">{PLAN_LABEL[planId]}</span>.
+              ترقَّ إلى الباقة المتقدمة أو باقة الشركات لتفعيل: <span className="font-bold">{LOCKED_LABEL[lockedTab]}</span>.
+            </p>
+            <button
+              onClick={onBackToLanding}
+              className="min-h-[44px] px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-sm"
+            >
+              عرض الباقات والترقية
+            </button>
+          </div>
+        )}
         
         {/* Desktop Context Bar */}
         <div className="hidden md:flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
@@ -290,7 +336,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Quick Actions */}
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setIsExcelModalOpen(true)}
+              onClick={() => openExcel()}
               className="inline-flex items-center gap-1.5 px-3 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold transition-all cursor-pointer"
             >
               <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
@@ -332,7 +378,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <span>تسجيل مصروف</span>
           </button>
           <button
-            onClick={() => setIsExcelModalOpen(true)}
+            onClick={() => openExcel()}
             className="min-h-[44px] px-3.5 py-2 bg-white border border-slate-200 text-slate-800 font-bold rounded-xl text-xs shrink-0 shadow-2xs flex items-center gap-1.5 cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
@@ -341,7 +387,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
 
         {/* Tab 1: Overview Dashboard */}
-        {activeTab === 'overview' && (
+        {renderTab === 'overview' && (
           <div className="space-y-6 animate-in fade-in duration-150">
             {/* 8 Stat Cards in clean mobile 2x2 grid */}
             <StatCards financials={financials} building={currentBuilding} />
@@ -446,7 +492,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   )}
                 </div>
                 <button
-                  onClick={() => setIsExcelModalOpen(true)}
+                  onClick={() => openExcel()}
                   className="pt-3 border-t border-slate-100 text-[11px] text-amber-700 font-bold hover:underline mt-3 block text-right cursor-pointer"
                 >
                   فتح نافذة الاستيراد ←
@@ -457,7 +503,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 2: Buildings */}
-        {activeTab === 'buildings' && (
+        {renderTab === 'buildings' && (
           <BuildingManager
             buildings={buildings}
             activeBuildingId={activeBuildingId}
@@ -467,7 +513,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 3: Units */}
-        {activeTab === 'units' && (
+        {renderTab === 'units' && (
           <UnitsManager
             building={currentBuilding}
             onRefresh={triggerRefresh}
@@ -475,7 +521,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 4: Residents & Shops */}
-        {activeTab === 'residents' && (
+        {renderTab === 'residents' && (
           <ResidentsManager
             building={currentBuilding}
             onRefresh={triggerRefresh}
@@ -487,16 +533,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 5: Payments */}
-        {activeTab === 'payments' && (
+        {renderTab === 'payments' && (
           <PaymentsManager
             building={currentBuilding}
             onRefresh={triggerRefresh}
-            onOpenExcelImport={() => setIsExcelModalOpen(true)}
+            onOpenExcelImport={() => openExcel()}
           />
         )}
 
         {/* Tab 6: Overdue Balances */}
-        {activeTab === 'overdue' && (
+        {renderTab === 'overdue' && (
           <div className="space-y-4">
             <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
               <div className="flex items-center gap-2 mb-1">
@@ -519,7 +565,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 7: Expenses */}
-        {activeTab === 'expenses' && (
+        {renderTab === 'expenses' && (
           <ExpensesManager
             building={currentBuilding}
             onRefresh={triggerRefresh}
@@ -527,7 +573,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 8: Reports & Statements */}
-        {activeTab === 'reports' && (
+        {renderTab === 'reports' && (
           <StatementsManager
             building={currentBuilding}
             initialAccountId={selectedStatementAccountId}
@@ -535,12 +581,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 9: Audit Log */}
-        {activeTab === 'audit' && (
+        {renderTab === 'audit' && (
           <AuditLogManager building={currentBuilding} />
         )}
 
         {/* Tab 10: Local Assistant */}
-        {activeTab === 'assistant' && (
+        {renderTab === 'assistant' && (
           <LocalAssistant
             building={currentBuilding}
             accounts={accounts}
@@ -551,7 +597,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         )}
 
         {/* Tab 11: Settings */}
-        {activeTab === 'settings' && (
+        {renderTab === 'settings' && (
           <SettingsManager
             building={currentBuilding}
             onRefresh={triggerRefresh}
@@ -673,7 +719,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </button>
 
               <button
-                onClick={() => { setIsExcelModalOpen(true); setIsMoreMenuOpen(false); }}
+                onClick={() => { openExcel(); setIsMoreMenuOpen(false); }}
                 className="min-h-[44px] p-3 rounded-xl border border-slate-200/80 bg-slate-50 text-slate-800 flex items-center gap-2.5 text-right hover:bg-white"
               >
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />

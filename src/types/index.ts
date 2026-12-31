@@ -50,7 +50,6 @@ export interface Account {
   name: string;
   type: AccountType;
   username: string;
-  password?: string; // Hidden from UI view
   phone: string;
   email?: string;
   monthlySubscription: number;
@@ -163,4 +162,5 @@ export interface UserSession {
   buildingId?: string;
   accountId?: string;
   unitNumber?: string;
+  issuedAt?: number;
 }
