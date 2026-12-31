@@ -210,18 +210,24 @@
   will-change: transform;
 }
 
-/* بطاقة مسطحة داكنة بحد دقيق (بدون زجاج أو ظلال ثقيلة) */
+/* بطاقة زجاجية بعمق */
 .glass-3d {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  box-shadow: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.78));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 40px 80px -30px rgba(0, 0, 0, 0.55),
+    0 12px 24px -12px rgba(15, 23, 42, 0.35);
 }
 
-/* سطح داكن ثانوي (للطبقات فوق الهيرو) */
 .glass-dark {
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  box-shadow: none;
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.75), rgba(15, 23, 42, 0.6));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 20px 40px -20px rgba(0, 0, 0, 0.6);
 }
 
 /* بطاقة ترتفع وتميل عند المرور */
