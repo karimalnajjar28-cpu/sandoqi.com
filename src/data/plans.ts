@@ -22,7 +22,7 @@ export const PLANS: Plan[] = [
     title: 'المباني الصغيرة',
     desc: 'للعمارات الصغيرة حتى 8 وحدات',
     currency: '₪',
-    monthly: 25,
+    monthly: 30,
     yearly: 20,
     features: [
       'حتى 8 وحدات (شقق ومحلات)',
@@ -40,7 +40,7 @@ export const PLANS: Plan[] = [
     title: 'المجمعات والأبراج',
     desc: 'للأبراج والمجمعات حتى 16 وحدة',
     currency: '₪',
-    monthly: 40,
+    monthly: 60,
     yearly: 30,
     highlighted: true,
     features: [
@@ -59,8 +59,8 @@ export const PLANS: Plan[] = [
     title: 'إدارة الأملاك',
     desc: 'للشركات وأصحاب المباني المتعددة',
     currency: '₪',
-    monthly: 60,
-    yearly: 45,
+    monthly: 100,
+    yearly: 36,
     features: [
       'حتى 100 وحدة لكل مبنى',
       'كل الميزات مشمولة',

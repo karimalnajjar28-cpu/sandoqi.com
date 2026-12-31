@@ -596,6 +596,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartDemo, onSelectP
       </section>
 
       {/* 7. Pricing Section (من ملف الخطط، مع تبديل شهري/سنوي) */}
+      <section id="promo" className="py-14 sm:py-24 px-4 sm:px-6 bg-slate-50">
+        <div className="max-w-4xl mx-auto">
+          <Reveal>
+            <div className="text-center mb-8 sm:mb-10">
+              <span className="text-xs font-bold text-amber-600 uppercase tracking-wider block mb-1">
+                شاهد التطبيق
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-black text-slate-900">
+                فيديو تعريفي بصور حقيقية من صندوق
+              </h2>
+            </div>
+            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-black shadow-sm">
+              <video
+                className="w-full h-auto block"
+                src="/promo/sandoqi-promo-ar.mp4"
+                controls
+                playsInline
+                preload="metadata"
+                aria-label="فيديو تعريفي لتطبيق صندوق"
+              />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
       <section id="pricing" className="py-12 sm:py-20 px-4 sm:px-6 bg-white">
         <div className="max-w-5xl mx-auto">
           <Reveal>
